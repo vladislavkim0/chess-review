@@ -528,9 +528,45 @@ function explain(i) {
   return { text: parts.join(' '), tip };
 }
 let voiceOn = store.get('voice', false), lastSaid = '';
+const BAD_VOICE = /compact|eloquence|espeak|fred|albert|zarvox|bad news|bells|whisper|trinoids|jester|organ|bubbles|boing|cellos|wobble|superstar|junior|ralph|kathy|bahh|grandma|grandpa|rocko|shelley|sandy|flo|reed|eddy/i;
+function rankVoice(v) {
+  if (!/^en/i.test(v.lang)) return -999;
+  let s = 0; const n = v.name;
+  if (/natural|neural/i.test(n)) s += 60;
+  if (/premium/i.test(n)) s += 50;
+  if (/enhanced/i.test(n)) s += 40;
+  if (/online/i.test(n)) s += 20;
+  if (/google/i.test(n)) s += 15;
+  if (/\b(ava|samantha|allison|evan|zoe|nathan|aria|jenny|guy|andrew|emma|brian|daniel|serena|tom)\b/i.test(n)) s += 10;
+  if (/en[-_]US/i.test(v.lang)) s += 5;
+  if (BAD_VOICE.test(n)) s -= 100;
+  return s;
+}
+let voices = [];
+function loadVoices() {
+  try { voices = speechSynthesis.getVoices().filter(v => rankVoice(v) > -999).sort((a, b) => rankVoice(b) - rankVoice(a)); } catch { voices = []; }
+  const sel = $('voicePick'); if (!sel) return;
+  const saved = store.get('voiceURI', '');
+  sel.innerHTML = voices.map(v => `<option value="${esc(v.voiceURI)}">${esc(v.name.replace(/\s*\(.*?English.*?\)/i, ''))}</option>`).join('') || '<option value="">Default voice</option>';
+  if (saved && voices.some(v => v.voiceURI === saved)) sel.value = saved;
+  const best = voices[0];
+  $('voiceHint').hidden = !!(best && rankVoice(best) >= 40);
+}
+if ('speechSynthesis' in window) { loadVoices(); speechSynthesis.addEventListener?.('voiceschanged', loadVoices); }
 function speak(t) {
   if (!voiceOn || !('speechSynthesis' in window)) return;
-  try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(sanWords(t)); u.rate = S.persona === 'hype' ? 1.08 : 1; u.pitch = S.persona === 'hype' ? 0.9 : 1; speechSynthesis.speak(u); } catch { }
+  try {
+    speechSynthesis.cancel();
+    const uri = $('voicePick')?.value, v = voices.find(x => x.voiceURI === uri) || voices[0];
+    const text = sanWords(t).replace(/[•\n]+/g, '. ').replace(/[\u{1F300}-\u{1FAFF}\u2600-\u27BF]/gu, '').replace(/\bALL\b/g, 'all');
+    const parts = text.match(/[^.!?]+[.!?]*/g) || [text];
+    parts.map(p => p.trim()).filter(Boolean).forEach(p => {
+      const u = new SpeechSynthesisUtterance(p);
+      if (v) { u.voice = v; u.lang = v.lang; }
+      u.rate = S.persona === 'hype' ? 1.04 : 0.98; u.pitch = 1;
+      speechSynthesis.speak(u);
+    });
+  } catch { }
 }
 function coachTalk() {
   const box = $('coachSay'), tipEl = $('coachTip');
@@ -600,6 +636,7 @@ function setVoice(v) {
   if (!v) try { speechSynthesis.cancel(); } catch { } else { lastSaid = ''; coachTalk(); }
 }
 $('voiceBtn').onclick = () => setVoice(!voiceOn);
+$('voicePick').addEventListener('change', e => { store.set('voiceURI', e.target.value); lastSaid = ''; coachTalk(); });
 
 /* ---------------- Load games from Lichess ---------------- */
 async function fetchGames() {

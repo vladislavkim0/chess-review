@@ -118,6 +118,8 @@ header button{background:#262b33;border-color:#3a414c;color:#fff}
   .seg button{border:0;border-radius:0;background:transparent;min-height:38px}
   .seg button.on{background:var(--acc);color:#fff}
   .say{margin:12px 0 8px;padding:14px 16px;border-radius:14px;background:var(--bg);font-size:17px;white-space:pre-line;border-left:4px solid var(--acc)}
+  .voicerow{display:flex;gap:8px;align-items:center;margin-top:10px}
+  .voicerow select{flex:1;min-height:40px;border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:0 8px;font-size:16px}
   .tip{padding:10px 14px;border-radius:12px;background:light-dark(#fff4d6,#3a3218);font-size:15px}
   .msg{padding:10px 12px;border-radius:12px;background:var(--bg);white-space:pre-wrap}
   .msg.me{background:#1f6feb;color:#fff;justify-self:end;max-width:85%}
@@ -151,6 +153,8 @@ header button{background:#262b33;border-color:#3a414c;color:#fff}
         <h3 style="margin:0">Coach</h3>
         <div style="display:flex;gap:8px;flex-wrap:wrap"><button id="voiceBtn" aria-pressed="false">🔇 Voice off</button><div class="seg" role="group" aria-label="Coach style"><button id="pHype" class="on">Hype Coach</button><button id="pTeach">Teacher</button></div></div>
       </div>
+      <div class="voicerow"><label for="voicePick" class="small mute">Voice</label><select id="voicePick"></select></div>
+      <div id="voiceHint" class="small mute" hidden>For a more natural voice: in Microsoft Edge pick a voice with “Natural” in its name; on a Mac, download a Premium voice in System Settings → Accessibility → Spoken Content → System voice → Manage voices, then reload.</div>
       <div class="say" id="coachSay" aria-live="polite">Loading your games…</div>
       <div class="tip" id="coachTip" hidden></div>
       <div class="btns"><button id="summaryBtn">Game lessons</button><button id="askClaude">Ask Claude about this move ↗</button></div>
