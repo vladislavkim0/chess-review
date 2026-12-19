@@ -545,6 +545,7 @@ function rankVoice(v) {
 let voices = [];
 const AI_VOICES = [['am_michael', 'Michael · natural, clear'], ['am_fenrir', 'Fenrir · energetic'], ['am_puck', 'Puck · playful'], ['af_heart', 'Heart · warm'], ['af_bella', 'Bella · bright'], ['bm_george', 'George · British']];
 let kokoro = null, kokoroLoading = null, speakTok = 0, curAudio = null;
+const vlog = t => { const el = $('voiceLog'); if (el) { el.textContent = (new Date().toLocaleTimeString() + ' ' + t + '\n' + el.textContent).slice(0, 3000); } };
 const setVoiceStatus = t => { const el = $('voiceStatus'); if (el) { el.textContent = t; el.hidden = !t; } };
 function getKokoro() {
   if (kokoro) return Promise.resolve(kokoro);
@@ -592,22 +593,45 @@ function unlockAudio() {
 }
 let pendingPlay = null;
 for (const ev of ['pointerdown', 'mousedown', 'click', 'touchend', 'keydown']) addEventListener(ev, () => { unlockAudio(); if (pendingPlay && actx?.state === 'running') { const f = pendingPlay; pendingPlay = null; f(); } }, { capture: true });
+function toWav(data, sr) {
+  const n = data.length, buf = new ArrayBuffer(44 + n * 2), v = new DataView(buf);
+  const w = (o, str) => [...str].forEach((c, i) => v.setUint8(o + i, c.charCodeAt(0)));
+  w(0, 'RIFF'); v.setUint32(4, 36 + n * 2, true); w(8, 'WAVE'); w(12, 'fmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+  v.setUint32(24, sr, true); v.setUint32(28, sr * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); w(36, 'data'); v.setUint32(40, n * 2, true);
+  for (let i = 0; i < n; i++) v.setInt16(44 + i * 2, Math.max(-1, Math.min(1, data[i])) * 0x7fff, true);
+  return new Blob([buf], { type: 'audio/wav' });
+}
+const player = new Audio(); player.preload = 'auto';
+let playerUnlocked = false;
+function unlockPlayer() {
+  if (playerUnlocked) return;
+  try { player.src = URL.createObjectURL(toWav(new Float32Array(2400), 24000)); const p = player.play(); p?.then(() => { playerUnlocked = true; vlog('audio element unlocked'); }).catch(() => { }); } catch { }
+}
+for (const ev of ['click', 'touchend', 'keydown']) addEventListener(ev, unlockPlayer, { capture: true });
+function playViaElement(audio, tok) {
+  return new Promise(res => {
+    if (tok !== speakTok) return res();
+    const url = URL.createObjectURL(toWav(audio.audio, audio.sampling_rate));
+    player.onended = () => { URL.revokeObjectURL(url); res(); };
+    player.onerror = () => { vlog('audio element error'); res(); };
+    player.src = url;
+    curAudio = { pause: () => { try { player.pause(); } catch { } res(); } };
+    player.play().then(() => vlog('playing via audio element')).catch(e => { vlog('audio element blocked: ' + e.message); setVoiceStatus('🔈 Click anywhere on the page to turn on sound.'); pendingPlay = () => { setVoiceStatus(''); playViaElement(audio, tok).then(res); }; });
+  });
+}
 function playAudio(audio, tok) {
   return new Promise(async res => {
     if (tok !== speakTok) return res();
     if (!actx) unlockAudio();
     if (actx && actx.state !== 'running') { try { await actx.resume(); } catch { } }
-    if (!actx || actx.state !== 'running') {
-      setVoiceStatus('🔈 Click anywhere on the page to turn on sound.');
-      pendingPlay = () => { setVoiceStatus(''); playAudio(audio, tok).then(res); };
-      return;
-    }
+    vlog('audio context: ' + (actx ? actx.state : 'none') + ', ' + audio.audio.length + ' samples @' + audio.sampling_rate);
+    if (!actx || actx.state !== 'running') { playViaElement(audio, tok).then(res); return; }
     try {
       const data = audio.audio, buf = actx.createBuffer(1, data.length, audio.sampling_rate);
       buf.copyToChannel(data, 0);
       const src = actx.createBufferSource(); src.buffer = buf; src.connect(actx.destination);
       curAudio = { pause: () => { try { src.stop(); } catch { } } };
-      src.onended = res; src.start();
+      src.onended = res; src.start(); vlog('playing via Web Audio');
     } catch { res(); }
   });
 }
@@ -639,17 +663,21 @@ async function speak(t) {
       if (actx?.state === 'suspended') { setVoiceStatus('Tap anywhere on the page to let the coach speak.'); }
       const gen = p => tts.generate(p, { voice: pickV.slice(3), speed: S.persona === 'hype' ? 1.07 : 1 });
       const slow = setTimeout(() => { if (tok === speakTok) setVoiceStatus('Coach is getting the words ready…'); }, 700);
-      let next = gen(parts[0]);
-      next.finally(() => clearTimeout(slow));
+      const withTimeout = (p, ms) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error('the natural voice is taking too long in this browser')), ms))]);
+      vlog('generating ' + parts.length + ' sentence(s)');
+      let next = withTimeout(gen(parts[0]), 20000);
+      next.finally(() => clearTimeout(slow)).catch(() => { });
       for (let i = 0; i < parts.length; i++) {
         const audio = await next; if (tok !== speakTok) return;
-        if (i + 1 < parts.length) next = gen(parts[i + 1]);
+        vlog('sentence ' + (i + 1) + ' ready');
+        if (i + 1 < parts.length) next = withTimeout(gen(parts[i + 1]), 20000);
         if (!audio?.audio?.length) throw new Error('the voice returned no audio');
         setVoiceStatus(''); await playAudio(audio, tok); if (tok !== speakTok) return;
       }
       return;
     } catch (e) {
       if (tok !== speakTok) return;
+      vlog('error: ' + (e?.message || e));
       setVoiceStatus('Natural voice hit a problem (' + (e?.message || e) + '). Using this device\'s voice.');
     }
   }
@@ -728,7 +756,7 @@ function setVoice(v) {
 }
 $('voiceBtn').onclick = () => setVoice(!voiceOn);
 $('voicePick').addEventListener('change', e => { store.set('voiceURI', e.target.value); if (voiceOn && e.target.value.startsWith('ai:')) getKokoro().catch(() => { }); lastSaid = ''; coachTalk(); });
-$('voiceTest').onclick = () => { unlockAudio(); if (!voiceOn) setVoice(true); speak(S.persona === 'hype' ? 'Maestro Marquee on the mic. Can you hear me? This is how I sound.' : 'Hello! This is how I sound. Can you hear me clearly?'); };
+$('voiceTest').onclick = () => { vlog('Test pressed, voice ' + ($('voicePick').value || 'default')); unlockAudio(); unlockPlayer(); if (!voiceOn) setVoice(true); speak(S.persona === 'hype' ? 'Maestro Marquee on the mic. Can you hear me? This is how I sound.' : 'Hello! This is how I sound. Can you hear me clearly?'); };
 
 /* ---------------- Load games from Lichess ---------------- */
 async function fetchGames() {
