@@ -552,7 +552,12 @@ function loadVoices() {
   const best = voices[0];
   $('voiceHint').hidden = !!(best && rankVoice(best) >= 40);
 }
-if ('speechSynthesis' in window) { loadVoices(); speechSynthesis.addEventListener?.('voiceschanged', loadVoices); }
+if ('speechSynthesis' in window) {
+  loadVoices();
+  try { speechSynthesis.addEventListener('voiceschanged', loadVoices); } catch { speechSynthesis.onvoiceschanged = loadVoices; }
+  let tries = 0; const poll = setInterval(() => { loadVoices(); if (voices.length || ++tries > 20) clearInterval(poll); }, 300);
+  $('voicePick').addEventListener('focus', loadVoices);
+}
 function speak(t) {
   if (!voiceOn || !('speechSynthesis' in window)) return;
   try {
