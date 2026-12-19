@@ -91,7 +91,7 @@ header button{background:#262b33;border-color:#3a414c;color:#fff}
     </div>
     <svg id="graph" aria-label="Evaluation over the game; click to jump"></svg>
     <div id="engStat" class="mute small">Starting engine…</div>
-    <div class="small mute" style="margin-top:4px;opacity:.6">Version 5</div>
+    <div class="small mute" style="margin-top:4px;opacity:.6">Version 6</div>
   </div>
 
   <style>
@@ -155,7 +155,7 @@ header button{background:#262b33;border-color:#3a414c;color:#fff}
         <div style="display:flex;gap:8px;flex-wrap:wrap"><button id="voiceBtn" aria-pressed="false">🔇 Voice off</button><div class="seg" role="group" aria-label="Coach style"><button id="pHype" class="on">Hype Coach</button><button id="pTeach">Teacher</button></div></div>
       </div>
       <div class="voicerow"><label for="voicePick" class="small mute">Voice</label><select id="voicePick"></select></div>
-      <div id="voiceHint" class="small mute" hidden>For a more natural voice: in Microsoft Edge pick a voice with “Natural” in its name; on a Mac, download a Premium voice in System Settings → Accessibility → Spoken Content → System voice → Manage voices, then reload.</div>
+      <div id="voiceStatus" class="small mute" hidden></div>
       <div class="say" id="coachSay" aria-live="polite">Loading your games…</div>
       <div class="tip" id="coachTip" hidden></div>
       <div class="btns"><button id="summaryBtn">Game lessons</button><button id="askClaude">Ask Claude about this move ↗</button></div>
@@ -176,7 +176,7 @@ header button{background:#262b33;border-color:#3a414c;color:#fff}
   </div>
 </div></section>
 
-<script type="module" src="app.js?v=5"></script>
+<script type="module" src="app.js?v=6"></script>
 
 </body>
 </html>

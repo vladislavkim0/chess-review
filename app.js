@@ -543,34 +543,70 @@ function rankVoice(v) {
   return s;
 }
 let voices = [];
+const AI_VOICES = [['am_michael', 'Michael · natural, clear'], ['am_fenrir', 'Fenrir · energetic'], ['am_puck', 'Puck · playful'], ['af_heart', 'Heart · warm'], ['af_bella', 'Bella · bright'], ['bm_george', 'George · British']];
+let kokoro = null, kokoroLoading = null, speakTok = 0, curAudio = null;
+const setVoiceStatus = t => { const el = $('voiceStatus'); if (el) { el.textContent = t; el.hidden = !t; } };
+function getKokoro() {
+  if (kokoro) return Promise.resolve(kokoro);
+  if (!kokoroLoading) kokoroLoading = (async () => {
+    setVoiceStatus('Loading the natural voice (one-time download, about 90 MB)…');
+    const { KokoroTTS } = await import('https://cdn.jsdelivr.net/npm/kokoro-js@1.2.1/dist/kokoro.web.js');
+    kokoro = await KokoroTTS.from_pretrained('onnx-community/Kokoro-82M-v1.0-ONNX', {
+      dtype: 'q8', device: 'wasm',
+      progress_callback: p => { if (p.status === 'progress' && /onnx/.test(p.file || '')) setVoiceStatus(`Downloading the natural voice… ${Math.round(p.progress)}% (one time only)`); }
+    });
+    setVoiceStatus('');
+    return kokoro;
+  })().catch(e => { kokoroLoading = null; setVoiceStatus('Couldn\'t load the natural voice, so I\'m using this device\'s voice for now.'); throw e; });
+  return kokoroLoading;
+}
+function stopAudio() { try { speechSynthesis.cancel(); } catch { } if (curAudio) { curAudio.pause(); curAudio = null; } }
+function playBlob(blob, tok) {
+  return new Promise(res => {
+    if (tok !== speakTok) return res();
+    const url = URL.createObjectURL(blob), au = new Audio(url); curAudio = au;
+    const done = () => { URL.revokeObjectURL(url); res(); };
+    au.onended = done; au.onerror = done; au.play().catch(done);
+  });
+}
 function loadVoices() {
   try { voices = speechSynthesis.getVoices().filter(v => rankVoice(v) > -999).sort((a, b) => rankVoice(b) - rankVoice(a)); } catch { voices = []; }
   const sel = $('voicePick'); if (!sel) return;
   const saved = store.get('voiceURI', '');
-  sel.innerHTML = voices.map(v => `<option value="${esc(v.voiceURI)}">${esc(v.name.replace(/\s*\(.*?English.*?\)/i, ''))}</option>`).join('') || '<option value="">Default voice</option>';
-  if (saved && voices.some(v => v.voiceURI === saved)) sel.value = saved;
-  const best = voices[0];
-  $('voiceHint').hidden = !!(best && rankVoice(best) >= 40);
+  const cur = sel.value || saved || 'ai:am_michael';
+  sel.innerHTML = `<optgroup label="Natural AI voices (free, one-time ~90 MB download)">${AI_VOICES.map(([id, n]) => `<option value="ai:${id}">${n}</option>`).join('')}</optgroup>` +
+    (voices.length ? `<optgroup label="This device's voices">${voices.map(v => `<option value="${esc(v.voiceURI)}">${esc(v.name.replace(/\s*\(.*?English.*?\)/i, ''))}</option>`).join('')}</optgroup>` : '');
+  if ([...sel.options].some(o => o.value === cur)) sel.value = cur;
 }
+loadVoices();
 if ('speechSynthesis' in window) {
-  loadVoices();
   try { speechSynthesis.addEventListener('voiceschanged', loadVoices); } catch { speechSynthesis.onvoiceschanged = loadVoices; }
   let tries = 0; const poll = setInterval(() => { loadVoices(); if (voices.length || ++tries > 20) clearInterval(poll); }, 300);
   $('voicePick').addEventListener('focus', loadVoices);
 }
-function speak(t) {
-  if (!voiceOn || !('speechSynthesis' in window)) return;
+async function speak(t) {
+  if (!voiceOn) return;
+  const tok = ++speakTok; stopAudio();
+  const text = sanWords(t).replace(/[•\n]+/g, '. ').replace(/[\u{1F300}-\u{1FAFF}\u2600-\u27BF]/gu, '').replace(/\b([A-Z]{2,})\b/g, w => w.toLowerCase());
+  const parts = (text.match(/[^.!?]+[.!?]*/g) || [text]).map(p => p.trim()).filter(Boolean);
+  const pickV = $('voicePick')?.value || '';
+  if (pickV.startsWith('ai:')) {
+    try {
+      const tts = await getKokoro(); if (tok !== speakTok) return;
+      const gen = p => tts.generate(p, { voice: pickV.slice(3), speed: S.persona === 'hype' ? 1.07 : 1 });
+      let next = gen(parts[0]);
+      for (let i = 0; i < parts.length; i++) {
+        const audio = await next; if (tok !== speakTok) return;
+        if (i + 1 < parts.length) next = gen(parts[i + 1]);
+        await playBlob(audio.toBlob(), tok); if (tok !== speakTok) return;
+      }
+      return;
+    } catch { if (tok !== speakTok) return; }
+  }
+  if (!('speechSynthesis' in window)) return;
   try {
-    speechSynthesis.cancel();
-    const uri = $('voicePick')?.value, v = voices.find(x => x.voiceURI === uri) || voices[0];
-    const text = sanWords(t).replace(/[•\n]+/g, '. ').replace(/[\u{1F300}-\u{1FAFF}\u2600-\u27BF]/gu, '').replace(/\bALL\b/g, 'all');
-    const parts = text.match(/[^.!?]+[.!?]*/g) || [text];
-    parts.map(p => p.trim()).filter(Boolean).forEach(p => {
-      const u = new SpeechSynthesisUtterance(p);
-      if (v) { u.voice = v; u.lang = v.lang; }
-      u.rate = S.persona === 'hype' ? 1.04 : 0.98; u.pitch = 1;
-      speechSynthesis.speak(u);
-    });
+    const v = voices.find(x => x.voiceURI === pickV) || voices[0];
+    parts.forEach(p => { const u = new SpeechSynthesisUtterance(p); if (v) { u.voice = v; u.lang = v.lang; } u.rate = S.persona === 'hype' ? 1.04 : 0.98; speechSynthesis.speak(u); });
   } catch { }
 }
 function coachTalk() {
@@ -638,7 +674,7 @@ function setVoice(v) {
   voiceOn = v; store.set('voice', v);
   $('voiceBtn').textContent = v ? '🔊 Voice on' : '🔇 Voice off';
   $('voiceBtn').setAttribute('aria-pressed', v);
-  if (!v) try { speechSynthesis.cancel(); } catch { } else { lastSaid = ''; coachTalk(); }
+  if (!v) { speakTok++; stopAudio(); } else { lastSaid = ''; coachTalk(); }
 }
 $('voiceBtn').onclick = () => setVoice(!voiceOn);
 $('voicePick').addEventListener('change', e => { store.set('voiceURI', e.target.value); lastSaid = ''; coachTalk(); });
