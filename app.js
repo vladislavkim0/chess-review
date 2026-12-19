@@ -548,22 +548,37 @@ let kokoro = null, kokoroLoading = null, speakTok = 0, curAudio = null;
 const setVoiceStatus = t => { const el = $('voiceStatus'); if (el) { el.textContent = t; el.hidden = !t; } };
 function getKokoro() {
   if (kokoro) return Promise.resolve(kokoro);
-  if (!kokoroLoading) kokoroLoading = (async () => {
+  if (!kokoroLoading) kokoroLoading = new Promise((resolve, reject) => {
     setVoiceStatus('Loading the natural voice (one-time download, about 90 MB)…');
-    const { KokoroTTS } = await import('https://cdn.jsdelivr.net/npm/kokoro-js@1.2.1/dist/kokoro.web.js');
-    kokoro = await KokoroTTS.from_pretrained('onnx-community/Kokoro-82M-v1.0-ONNX', {
-      dtype: 'q8', device: 'wasm',
-      progress_callback: p => {
+    let w;
+    try { w = new Worker('tts-worker.js?v=8', { type: 'module' }); } catch (e) { reject(e); return; }
+    const jobs = new Map(); let nextId = 1, ready = false;
+    const fail = msg => { kokoroLoading = null; setVoiceStatus('Couldn\'t load the natural voice (' + msg + '). Using this device\'s voice for now.'); jobs.forEach(j => j.reject(new Error(msg))); jobs.clear(); if (!ready) reject(new Error(msg)); };
+    w.onerror = e => { e.preventDefault?.(); fail(e.message || 'the voice worker failed to start'); };
+    w.onmessage = ({ data: m }) => {
+      if (m.type === 'progress') {
+        const p = m.p;
         if (p.status === 'progress' && /onnx/.test(p.file || '')) {
-          const mb = p.loaded ? ` (${(p.loaded / 1e6).toFixed(0)} of ${(p.total / 1e6).toFixed(0)} MB)` : '';
+          const mb = p.total ? ` (${(p.loaded / 1e6).toFixed(0)} of ${(p.total / 1e6).toFixed(0)} MB)` : '';
           setVoiceStatus(`Downloading the natural voice: ${Math.round(p.progress || 0)}%${mb}. One time only.`);
-        } else if (p.status === 'done' && /onnx/.test(p.file || '')) setVoiceStatus('Download done. Starting the voice…');
+        } else if (p.status === 'done' && /onnx/.test(p.file || '')) setVoiceStatus('Download done. Warming up the voice…');
+      } else if (m.type === 'ready') {
+        ready = true;
+        kokoro = {
+          generate: (text, opts) => new Promise((res, rej) => { const id = nextId++; jobs.set(id, { resolve: res, reject: rej }); w.postMessage({ type: 'gen', id, text, ...opts }); })
+        };
+        setVoiceStatus('Natural voice ready ✓');
+        setTimeout(() => { if ($('voiceStatus').textContent === 'Natural voice ready ✓') setVoiceStatus(''); }, 4000);
+        resolve(kokoro);
+      } else if (m.type === 'audio') {
+        const j = jobs.get(m.id); jobs.delete(m.id); j?.resolve({ audio: m.data, sampling_rate: m.sr });
+      } else if (m.type === 'error') {
+        const j = m.id && jobs.get(m.id);
+        if (j) { jobs.delete(m.id); j.reject(new Error(m.msg)); } else fail(m.msg);
       }
-    });
-    setVoiceStatus('Natural voice ready ✓');
-    setTimeout(() => { if ($('voiceStatus').textContent === 'Natural voice ready ✓') setVoiceStatus(''); }, 4000);
-    return kokoro;
-  })().catch(e => { kokoroLoading = null; setVoiceStatus('Couldn\'t load the natural voice (' + (e?.message || e) + '). Using this device\'s voice for now.'); throw e; });
+    };
+    w.postMessage({ type: 'load' });
+  });
   return kokoroLoading;
 }
 function stopAudio() { try { speechSynthesis.cancel(); } catch { } if (curAudio) { curAudio.pause(); curAudio = null; } }
