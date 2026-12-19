@@ -550,9 +550,9 @@ const setVoiceStatus = t => { const el = $('voiceStatus'); if (el) { el.textCont
 function getKokoro() {
   if (kokoro) return Promise.resolve(kokoro);
   if (!kokoroLoading) kokoroLoading = new Promise((resolve, reject) => {
-    setVoiceStatus('Loading the natural voice (one-time download, about 90 MB)…');
+    setVoiceStatus('Loading the natural voice (one-time download, 90–330 MB)…');
     let w;
-    try { w = new Worker('tts-worker.js?v=8', { type: 'module' }); } catch (e) { reject(e); return; }
+    try { w = new Worker('tts-worker.js?v=11', { type: 'module' }); } catch (e) { reject(e); return; }
     const jobs = new Map(); let nextId = 1, ready = false;
     const fail = msg => { kokoroLoading = null; setVoiceStatus('Couldn\'t load the natural voice (' + msg + '). Using this device\'s voice for now.'); jobs.forEach(j => j.reject(new Error(msg))); jobs.clear(); if (!ready) reject(new Error(msg)); };
     w.onerror = e => { e.preventDefault?.(); fail(e.message || 'the voice worker failed to start'); };
@@ -563,8 +563,9 @@ function getKokoro() {
           const mb = p.total ? ` (${(p.loaded / 1e6).toFixed(0)} of ${(p.total / 1e6).toFixed(0)} MB)` : '';
           setVoiceStatus(`Downloading the natural voice: ${Math.round(p.progress || 0)}%${mb}. One time only.`);
         } else if (p.status === 'done' && /onnx/.test(p.file || '')) setVoiceStatus('Download done. Warming up the voice…');
+      } else if (m.type === 'log') { vlog(m.msg);
       } else if (m.type === 'ready') {
-        ready = true;
+        ready = true; vlog('voice ready on ' + (m.device === 'webgpu' ? 'GPU' : 'CPU'));
         kokoro = {
           generate: (text, opts) => new Promise((res, rej) => { const id = nextId++; jobs.set(id, { resolve: res, reject: rej }); w.postMessage({ type: 'gen', id, text, ...opts }); })
         };
@@ -572,7 +573,7 @@ function getKokoro() {
         setTimeout(() => { if ($('voiceStatus').textContent === 'Natural voice ready ✓') setVoiceStatus(''); }, 4000);
         resolve(kokoro);
       } else if (m.type === 'audio') {
-        const j = jobs.get(m.id); jobs.delete(m.id); j?.resolve({ audio: m.data, sampling_rate: m.sr });
+        const j = jobs.get(m.id); jobs.delete(m.id); vlog(`sentence made in ${(m.ms / 1000).toFixed(1)}s on ${m.device === 'webgpu' ? 'GPU' : 'CPU'}`); j?.resolve({ audio: m.data, sampling_rate: m.sr });
       } else if (m.type === 'error') {
         const j = m.id && jobs.get(m.id);
         if (j) { jobs.delete(m.id); j.reject(new Error(m.msg)); } else fail(m.msg);
@@ -640,7 +641,7 @@ function loadVoices() {
   const sel = $('voicePick'); if (!sel) return;
   const saved = store.get('voiceURI', '');
   const cur = sel.value || saved || 'ai:am_michael';
-  sel.innerHTML = `<optgroup label="Natural AI voices (free, one-time ~90 MB download)">${AI_VOICES.map(([id, n]) => `<option value="ai:${id}">${n}</option>`).join('')}</optgroup>` +
+  sel.innerHTML = `<optgroup label="Natural AI voices (free, one-time download)">${AI_VOICES.map(([id, n]) => `<option value="ai:${id}">${n}</option>`).join('')}</optgroup>` +
     (voices.length ? `<optgroup label="This device's voices">${voices.map(v => `<option value="${esc(v.voiceURI)}">${esc(v.name.replace(/\s*\(.*?English.*?\)/i, ''))}</option>`).join('')}</optgroup>` : '');
   if ([...sel.options].some(o => o.value === cur)) sel.value = cur;
 }
@@ -662,15 +663,15 @@ async function speak(t) {
       if (!actx) unlockAudio();
       if (actx?.state === 'suspended') { setVoiceStatus('Tap anywhere on the page to let the coach speak.'); }
       const gen = p => tts.generate(p, { voice: pickV.slice(3), speed: S.persona === 'hype' ? 1.07 : 1 });
-      const slow = setTimeout(() => { if (tok === speakTok) setVoiceStatus('Coach is getting the words ready…'); }, 700);
+      const t0 = Date.now(); const slow = setInterval(() => { if (tok === speakTok) setVoiceStatus(`Coach is getting the words ready… ${Math.round((Date.now() - t0) / 1000)}s`); }, 1000);
       const withTimeout = (p, ms) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error('the natural voice is taking too long in this browser')), ms))]);
       vlog('generating ' + parts.length + ' sentence(s)');
-      let next = withTimeout(gen(parts[0]), 20000);
-      next.finally(() => clearTimeout(slow)).catch(() => { });
+      let next = withTimeout(gen(parts[0]), 60000);
+      next.finally(() => { clearInterval(slow); }).catch(() => { });
       for (let i = 0; i < parts.length; i++) {
         const audio = await next; if (tok !== speakTok) return;
         vlog('sentence ' + (i + 1) + ' ready');
-        if (i + 1 < parts.length) next = withTimeout(gen(parts[i + 1]), 20000);
+        if (i + 1 < parts.length) next = withTimeout(gen(parts[i + 1]), 45000);
         if (!audio?.audio?.length) throw new Error('the voice returned no audio');
         setVoiceStatus(''); await playAudio(audio, tok); if (tok !== speakTok) return;
       }
