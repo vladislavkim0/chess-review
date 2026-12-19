@@ -297,7 +297,12 @@ function renderMoves() {
     }).join('');
   }
   $('moves').innerHTML = h;
-  $('moves').querySelector('.on')?.scrollIntoView({ block: 'nearest' });
+  const box = $('moves'), on = box.querySelector('.on');
+  if (on) {
+    const top = on.offsetTop - box.offsetTop, bot = top + on.offsetHeight;
+    if (top < box.scrollTop) box.scrollTop = top - 4;
+    else if (bot > box.scrollTop + box.clientHeight) box.scrollTop = bot - box.clientHeight + 4;
+  }
 }
 function drawGraph() {
   const svg = $('graph'), g = S.g; if (!g) return;
@@ -376,7 +381,7 @@ addEventListener('keydown', e => {
   if (e.key === 'ArrowRight') { e.preventDefault(); if (!S.var) go(S.ply + 1); }
 });
 $('moves').addEventListener('click', e => { const p = e.target.closest('[data-ply]')?.dataset.ply; if (p) go(+p); });
-$('keys').addEventListener('click', e => { const k = e.target.closest('[data-k]')?.dataset.k; if (k) { go(+k + 1); $('moment').scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } });
+$('keys').addEventListener('click', e => { const k = e.target.closest('[data-k]')?.dataset.k; if (k) { go(+k + 1); } });
 $('lines').addEventListener('click', e => { const u = e.target.closest('[data-u]')?.dataset.u; if (u) tryMove(u.slice(0, 2), u.slice(2, 4)); });
 $('graph').addEventListener('click', e => { if (!S.g) return; const r = e.currentTarget.getBoundingClientRect(); go(Math.round((e.clientX - r.left) / r.width * (S.g.fens.length - 1))); });
 $('games').addEventListener('click', e => { const i = e.target.closest('[data-i]')?.dataset.i; if (i !== undefined) openGame(S.games[+i]); });
