@@ -433,22 +433,42 @@ const USER = 'whereisvlad';
 const pick = (arr, i) => arr[Math.abs(i) % arr.length];
 const OPEN = {
   hype: {
-    best: ['CLASSIC. That move is going platinum.', 'Now THAT is genius-level production.', 'Studio quality. No notes.', 'Hall of fame move, I said what I said.'],
-    good: ['Solid track. Not the single, but it slaps.', 'Respectable. The vibes are intact.', 'Clean. We keep that on the album.'],
-    inaccuracy: ['Hmm. Slightly off-key.', 'That note was a little flat, my friend.', 'Close, but the mix is muddy.'],
-    mistake: ['Whoa, whoa, WHOA. Somebody stop the recording.', 'That one is getting cut from the album.', 'The crowd went quiet on that one.'],
-    blunder: ['NO. We are NOT releasing this one.', 'That move just leaked to the internet and everybody hates it.', 'I have to sit down. That was a DISASTER track.'],
-    oppGood: ['Your opponent is cooking too. Respect the competition.', 'They played a real move there. Stay locked in.', 'Opponent\'s on the beat. Our turn next.', 'Decent verse from the other side.', 'They\'re not here to play around, I see.'],
-    oppBad: ['Your opponent just dropped a FLOP. Time to cash in!', 'They slipped! The stage is YOURS.', 'Opponent fumbled the beat. Punish it!']
+    best: ['CLASSIC. That move is going platinum.', 'Now THAT is genius-level production.', 'Studio quality. No notes. Frame it.', 'Hall of fame move, and I said what I said.', 'Somebody call the museum, we have a masterpiece.', 'That move came with its own spotlight.', 'Engine nodded. I nodded. The whole building nodded.', 'Clean. Crisp. Expensive. That move costs extra.', 'You did not play that move, you RELEASED it.', 'I would put that move on a billboard in Times Square.'],
+    good: ['Solid track. Not the single, but it slaps.', 'Respectable. The vibes remain intact.', 'Clean. That one stays on the album.', 'Not a hit, not a miss. A bonus track.', 'Good move. Quiet, professional, like a session drummer.', 'Smooth. Keep that energy rolling.', 'That move pays the rent. Love to see it.'],
+    inaccuracy: ['Hmm. Slightly off-key.', 'That note was a little flat, my friend.', 'Close, but the mix is muddy.', 'You hummed the melody but forgot the words.', 'Not a disaster. More like a demo version.', 'Little wobble there. The crowd noticed, but they forgive you.', 'Eh. That move needs one more take.'],
+    mistake: ['Whoa, whoa, WHOA. Somebody stop the recording.', 'That one is getting cut from the album.', 'The crowd went quiet. You could hear a pawn drop.', 'Record scratch. Freeze frame. How did we get here?', 'That move tripped over the mic cable.', 'I need you to look me in the eyes and explain that move.', 'The label just called. They are concerned.'],
+    blunder: ['NO. We are NOT releasing this one.', 'That move just leaked to the internet and everybody hates it.', 'I need to sit down. That was a DISASTER track.', 'Somebody unplug the speakers, I cannot listen to this.', 'That move set the studio on fire. Literally on fire.', 'My producer instincts are screaming. SCREAMING.', 'Delete it. Delete the file. Delete the backup of the file.', 'That is the chess equivalent of singing the wrong song at your own concert.', 'I have seen a lot of things in this industry. Not this. Never this.'],
+    oppGood: ['Your opponent is cooking too. Respect the competition.', 'They played a real move there. Stay locked in.', 'Opponent is on the beat. Our turn next.', 'Decent verse from the other side.', 'They are not here to play around, I see.', 'Okay, the rival label brought some heat.', 'Fine. They can play. So can we.'],
+    oppBad: ['Your opponent just dropped a FLOP. Time to cash in!', 'They slipped! The stage is YOURS.', 'Opponent fumbled the beat. Punish it!', 'Oh, they messed up. I smell a comeback album.', 'The other side just tripped on stage. Go get that spotlight.', 'That was a gift. Unwrap it immediately.', 'They left the door wide open. Walk in like you own the place.']
   },
   teacher: {
-    best: ['Excellent, that is the top engine move.', 'Very good. That is exactly what the engine wanted.', 'Great move.'],
-    good: ['Good move. Nothing wrong with it.', 'A fine, solid move.', 'Reasonable choice.'],
-    inaccuracy: ['A small inaccuracy.', 'Not bad, but there was something a bit better.'],
-    mistake: ['That is a mistake.', 'This move gives away part of your advantage.'],
-    blunder: ['That is a blunder: it changes the game a lot.', 'Ouch, that is a serious error.'],
+    best: ['Excellent, that is the top engine move.', 'Very good. That is exactly what the engine wanted.', 'Great move. Textbook.', 'Lovely. A grandmaster would nod at that one.', 'Spot on. Give yourself a gold star.'],
+    good: ['Good move. Nothing wrong with it.', 'A fine, solid move.', 'Reasonable choice, well done.', 'Sensible. Not flashy, but sound.'],
+    inaccuracy: ['A small inaccuracy.', 'Not bad, but there was something a bit better.', 'Close! Just slightly off.', 'A little imprecise, nothing tragic.'],
+    mistake: ['That is a mistake.', 'This move gives away part of your advantage.', 'Hmm, let us look at this one together.', 'Not quite. This one has a problem.'],
+    blunder: ['That is a blunder: it changes the game a lot.', 'Ouch, that is a serious error.', 'Deep breath. This one is a big one, but it is very learnable.', 'That is the kind of move we all make once. Let us make sure it is only once.'],
     oppGood: ['Your opponent played well here.', 'A good move by your opponent.', 'A sensible move from your opponent.'],
-    oppBad: ['Your opponent made an error here.', 'Your opponent slipped. Can you punish it?']
+    oppBad: ['Your opponent made an error here.', 'Your opponent slipped. Can you punish it?', 'Here is a chance for you. Your opponent just erred.']
+  }
+};
+const SITU = {
+  hype: {
+    mate: ['CHECKMATE. Drop the mic. Leave the building. Do not look back.', 'Game over. Roll the credits. Cue the confetti.', 'That is a CHECKMATE, baby. Sold-out stadium, standing ovation.'],
+    castle: ['Castling! King goes to the VIP lounge. Security on the door.', 'King tucked away like a celebrity in a private booth.', 'Castled. The king is safe and sipping lemonade.'],
+    queenTake: ['You took the QUEEN. The biggest feature on the whole album!', 'Queen captured. That is a headliner leaving the tour.'],
+    check: ['Check! Knock knock, your majesty.', 'Check. The king just got a very rude wake-up call.', 'Check! Make that king sweat.'],
+    missedMate: ['Hold up. There was a CHECKMATE right there and we walked past it like it was a parking meter.', 'You had the knockout punch and decided to shadowbox instead.'],
+    allowMate: ['Uh oh. You just handed them the keys to checkmate.', 'That move rolled out a red carpet straight to your king.'],
+    queenLoss: ['You left the QUEEN out in the rain. Somebody get her an umbrella!', 'The queen is HANGING. That is your lead singer, my friend!']
+  },
+  teacher: {
+    mate: ['Checkmate. Well played!', 'And that is checkmate. Nicely finished.'],
+    castle: ['Castling is a great habit: king safe, rook active.', 'Good, your king is safe now.'],
+    queenTake: ['You won the queen, the most powerful piece.'],
+    check: ['A check, forcing your opponent to respond.'],
+    missedMate: ['There was a checkmate available here. Let us find it.'],
+    allowMate: ['Careful: this allows a forced checkmate.'],
+    queenLoss: ['Your queen can be captured after this.']
   }
 };
 const TIP = {
@@ -493,20 +513,29 @@ function explain(i) {
   const bm = tryApply(g.fens[i], e0.best), rp = tryApply(g.fens[i + 1], e1?.pv?.[0]);
   const bad = c.c === 'inaccuracy' || c.c === 'mistake' || c.c === 'blunder';
   if (!you) {
+    if (m.san.includes('#')) return { text: S.persona === 'hype' ? 'They checkmated us. Every legend has a flop era. We bounce back stronger.' : 'Your opponent delivered checkmate. Let\'s learn from it.', tip: null };
     parts.push(pick(bad ? P.oppBad : P.oppGood, Math.floor(i / 2)));
     parts.push(`They played ${did || m.san + '.'}`);
     if (bad && rp) { parts.push(`Your best answer now is ${rp.m.san}. Can you see why?`); tip = TIP.missWin; }
     else if (rp?.m.captured) parts.push(`Careful: they are threatening ideas like ${rp.m.san}.`);
     return { text: parts.join(' '), tip };
   }
-  parts.push(pick(P[c.c], i));
+  const X = SITU[S.persona], k = Math.floor(i / 2);
+  if (m.san.includes('#')) { parts.push(pick(X.mate, k)); return { text: parts.join(' '), tip: null }; }
+  parts.push(pick(P[c.c], k));
   if (did) parts.push(did);
+  if (!bad) {
+    if (m.flags.includes('k') || m.flags.includes('q')) parts.push(pick(X.castle, k));
+    else if (m.captured === 'q') parts.push(pick(X.queenTake, k));
+    else if (m.san.includes('+')) parts.push(pick(X.check, k));
+  }
   if (bad) {
     // why it is bad
     const mateAgainst = e1?.mate != null && (opp === 'w' ? e1.mate > 0 : e1.mate < 0);
     const after = new Chess(g.fens[i + 1]);
     const hanging = !m.flags.includes('k') && !m.flags.includes('q') && after.isAttacked(m.to, opp) && after.attackers(m.to, m.color).length === 0;
-    if (mateAgainst) { parts.push(`The problem: it allows a forced checkmate in ${Math.abs(e1.mate)}${rp ? ', starting with ' + rp.m.san : ''}.`); tip = TIP.allowMate; }
+    if (mateAgainst) { parts.push(pick(X.allowMate, k)); parts.push(`It allows a forced checkmate in ${Math.abs(e1.mate)}${rp ? ', starting with ' + rp.m.san : ''}.`); tip = TIP.allowMate; }
+    else if (rp?.m.captured === 'q') { parts.push(pick(X.queenLoss, k)); parts.push(`Your opponent can take it with ${rp.m.san}.`); tip = TIP.hang; }
     else if (rp?.m.captured) { parts.push(`The problem: your opponent can now take your ${NAME[rp.m.captured].toLowerCase()} with ${rp.m.san}.`); tip = hanging && rp.m.to === m.to ? TIP.hang : TIP.allowTake; }
     else if (hanging && m.piece !== 'p') { parts.push(`The problem: your ${NAME[m.piece].toLowerCase()} on ${m.to} is left unprotected.`); tip = TIP.hang; }
     else if (rp?.m.san.includes('+')) { parts.push(`It allows a strong check: ${rp.m.san}.`); tip = TIP.allowCheck; }
@@ -514,8 +543,8 @@ function explain(i) {
     // what was better
     const mateFor = e0.mate != null && (m.color === 'w' ? e0.mate > 0 : e0.mate < 0);
     if (bm) {
-      if (bm.m.san.includes('#')) { parts.push(`${bm.m.san} was CHECKMATE on the spot!`); tip = TIP.missMate; }
-      else if (mateFor) { parts.push(`You had a forced checkmate starting with ${bm.m.san}.`); tip = TIP.missMate; }
+      if (bm.m.san.includes('#')) { parts.push(pick(X.missedMate, k)); parts.push(`${bm.m.san} was CHECKMATE on the spot!`); tip = TIP.missMate; }
+      else if (mateFor) { parts.push(pick(X.missedMate, k)); parts.push(`You had a forced checkmate starting with ${bm.m.san}.`); tip = TIP.missMate; }
       else if (bm.m.captured) { parts.push(`Better was ${bm.m.san}, winning a ${NAME[bm.m.captured].toLowerCase()}.`); tip = tip || TIP.missWin; }
       else if (bm.m.san.includes('+')) parts.push(`Better was ${bm.m.san}, a strong check.`);
       else parts.push(`Better was ${bm.m.san}.`);
