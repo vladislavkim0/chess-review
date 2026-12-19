@@ -543,6 +543,7 @@ function rankVoice(v) {
   return s;
 }
 let voices = [];
+const talkSpeed = () => +($('speed')?.value || store.get('speed', 1.25));
 const AI_VOICES = [['am_michael', 'Michael · natural, clear'], ['am_fenrir', 'Fenrir · energetic'], ['am_puck', 'Puck · playful'], ['af_heart', 'Heart · warm'], ['af_bella', 'Bella · bright'], ['bm_george', 'George · British']];
 let kokoro = null, kokoroLoading = null, speakTok = 0, curAudio = null;
 const vlog = t => { const el = $('voiceLog'); if (el) { el.textContent = (new Date().toLocaleTimeString() + ' ' + t + '\n' + el.textContent).slice(0, 3000); } };
@@ -662,7 +663,7 @@ async function speak(t) {
       const tts = await getKokoro(); if (tok !== speakTok) return;
       if (!actx) unlockAudio();
       if (actx?.state === 'suspended') { setVoiceStatus('Tap anywhere on the page to let the coach speak.'); }
-      const gen = p => tts.generate(p, { voice: pickV.slice(3), speed: S.persona === 'hype' ? 1.07 : 1 });
+      const gen = p => tts.generate(p, { voice: pickV.slice(3), speed: talkSpeed() });
       const t0 = Date.now(); const slow = setInterval(() => { if (tok === speakTok) setVoiceStatus(`Coach is getting the words ready… ${Math.round((Date.now() - t0) / 1000)}s`); }, 1000);
       const withTimeout = (p, ms) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error('the natural voice is taking too long in this browser')), ms))]);
       vlog('generating ' + parts.length + ' sentence(s)');
@@ -685,7 +686,7 @@ async function speak(t) {
   if (!('speechSynthesis' in window)) return;
   try {
     const v = voices.find(x => x.voiceURI === pickV) || voices[0];
-    parts.forEach(p => { const u = new SpeechSynthesisUtterance(p); if (v) { u.voice = v; u.lang = v.lang; } u.rate = S.persona === 'hype' ? 1.04 : 0.98; speechSynthesis.speak(u); });
+    parts.forEach(p => { const u = new SpeechSynthesisUtterance(p); if (v) { u.voice = v; u.lang = v.lang; } u.rate = talkSpeed(); speechSynthesis.speak(u); });
   } catch { }
 }
 function coachTalk() {
@@ -756,6 +757,8 @@ function setVoice(v) {
   if (!v) { speakTok++; stopAudio(); } else { unlockAudio(); if (($('voicePick')?.value || '').startsWith('ai:')) getKokoro().catch(() => { }); lastSaid = ''; coachTalk(); }
 }
 $('voiceBtn').onclick = () => setVoice(!voiceOn);
+$('speed').value = store.get('speed', 1.25); $('speedVal').textContent = (+$('speed').value).toFixed(2) + '×';
+$('speed').addEventListener('input', e => { $('speedVal').textContent = (+e.target.value).toFixed(2) + '×'; store.set('speed', +e.target.value); });
 $('voicePick').addEventListener('change', e => { store.set('voiceURI', e.target.value); if (voiceOn && e.target.value.startsWith('ai:')) getKokoro().catch(() => { }); lastSaid = ''; coachTalk(); });
 $('voiceTest').onclick = () => { vlog('Test pressed, voice ' + ($('voicePick').value || 'default')); unlockAudio(); unlockPlayer(); if (!voiceOn) setVoice(true); speak(S.persona === 'hype' ? 'Maestro Marquee on the mic. Can you hear me? This is how I sound.' : 'Hello! This is how I sound. Can you hear me clearly?'); };
 
