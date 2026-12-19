@@ -590,11 +590,18 @@ function unlockAudio() {
     const b = actx.createBuffer(1, 1, 22050), src = actx.createBufferSource(); src.buffer = b; src.connect(actx.destination); src.start(0);
   } catch { }
 }
-addEventListener('pointerdown', unlockAudio, { capture: true });
-addEventListener('keydown', unlockAudio, { capture: true });
+let pendingPlay = null;
+for (const ev of ['pointerdown', 'mousedown', 'click', 'touchend', 'keydown']) addEventListener(ev, () => { unlockAudio(); if (pendingPlay && actx?.state === 'running') { const f = pendingPlay; pendingPlay = null; f(); } }, { capture: true });
 function playAudio(audio, tok) {
-  return new Promise(res => {
-    if (tok !== speakTok || !actx) return res();
+  return new Promise(async res => {
+    if (tok !== speakTok) return res();
+    if (!actx) unlockAudio();
+    if (actx && actx.state !== 'running') { try { await actx.resume(); } catch { } }
+    if (!actx || actx.state !== 'running') {
+      setVoiceStatus('🔈 Click anywhere on the page to turn on sound.');
+      pendingPlay = () => { setVoiceStatus(''); playAudio(audio, tok).then(res); };
+      return;
+    }
     try {
       const data = audio.audio, buf = actx.createBuffer(1, data.length, audio.sampling_rate);
       buf.copyToChannel(data, 0);
@@ -631,14 +638,20 @@ async function speak(t) {
       if (!actx) unlockAudio();
       if (actx?.state === 'suspended') { setVoiceStatus('Tap anywhere on the page to let the coach speak.'); }
       const gen = p => tts.generate(p, { voice: pickV.slice(3), speed: S.persona === 'hype' ? 1.07 : 1 });
+      const slow = setTimeout(() => { if (tok === speakTok) setVoiceStatus('Coach is getting the words ready…'); }, 700);
       let next = gen(parts[0]);
+      next.finally(() => clearTimeout(slow));
       for (let i = 0; i < parts.length; i++) {
         const audio = await next; if (tok !== speakTok) return;
         if (i + 1 < parts.length) next = gen(parts[i + 1]);
+        if (!audio?.audio?.length) throw new Error('the voice returned no audio');
         setVoiceStatus(''); await playAudio(audio, tok); if (tok !== speakTok) return;
       }
       return;
-    } catch { if (tok !== speakTok) return; }
+    } catch (e) {
+      if (tok !== speakTok) return;
+      setVoiceStatus('Natural voice hit a problem (' + (e?.message || e) + '). Using this device\'s voice.');
+    }
   }
   if (!('speechSynthesis' in window)) return;
   try {
