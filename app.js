@@ -553,20 +553,40 @@ function getKokoro() {
     const { KokoroTTS } = await import('https://cdn.jsdelivr.net/npm/kokoro-js@1.2.1/dist/kokoro.web.js');
     kokoro = await KokoroTTS.from_pretrained('onnx-community/Kokoro-82M-v1.0-ONNX', {
       dtype: 'q8', device: 'wasm',
-      progress_callback: p => { if (p.status === 'progress' && /onnx/.test(p.file || '')) setVoiceStatus(`Downloading the natural voice… ${Math.round(p.progress)}% (one time only)`); }
+      progress_callback: p => {
+        if (p.status === 'progress' && /onnx/.test(p.file || '')) {
+          const mb = p.loaded ? ` (${(p.loaded / 1e6).toFixed(0)} of ${(p.total / 1e6).toFixed(0)} MB)` : '';
+          setVoiceStatus(`Downloading the natural voice: ${Math.round(p.progress || 0)}%${mb}. One time only.`);
+        } else if (p.status === 'done' && /onnx/.test(p.file || '')) setVoiceStatus('Download done. Starting the voice…');
+      }
     });
-    setVoiceStatus('');
+    setVoiceStatus('Natural voice ready ✓');
+    setTimeout(() => { if ($('voiceStatus').textContent === 'Natural voice ready ✓') setVoiceStatus(''); }, 4000);
     return kokoro;
-  })().catch(e => { kokoroLoading = null; setVoiceStatus('Couldn\'t load the natural voice, so I\'m using this device\'s voice for now.'); throw e; });
+  })().catch(e => { kokoroLoading = null; setVoiceStatus('Couldn\'t load the natural voice (' + (e?.message || e) + '). Using this device\'s voice for now.'); throw e; });
   return kokoroLoading;
 }
 function stopAudio() { try { speechSynthesis.cancel(); } catch { } if (curAudio) { curAudio.pause(); curAudio = null; } }
-function playBlob(blob, tok) {
+let actx = null;
+function unlockAudio() {
+  try {
+    actx ||= new (window.AudioContext || window.webkitAudioContext)();
+    if (actx.state !== 'running') actx.resume();
+    const b = actx.createBuffer(1, 1, 22050), src = actx.createBufferSource(); src.buffer = b; src.connect(actx.destination); src.start(0);
+  } catch { }
+}
+addEventListener('pointerdown', unlockAudio, { capture: true });
+addEventListener('keydown', unlockAudio, { capture: true });
+function playAudio(audio, tok) {
   return new Promise(res => {
-    if (tok !== speakTok) return res();
-    const url = URL.createObjectURL(blob), au = new Audio(url); curAudio = au;
-    const done = () => { URL.revokeObjectURL(url); res(); };
-    au.onended = done; au.onerror = done; au.play().catch(done);
+    if (tok !== speakTok || !actx) return res();
+    try {
+      const data = audio.audio, buf = actx.createBuffer(1, data.length, audio.sampling_rate);
+      buf.copyToChannel(data, 0);
+      const src = actx.createBufferSource(); src.buffer = buf; src.connect(actx.destination);
+      curAudio = { pause: () => { try { src.stop(); } catch { } } };
+      src.onended = res; src.start();
+    } catch { res(); }
   });
 }
 function loadVoices() {
@@ -593,12 +613,14 @@ async function speak(t) {
   if (pickV.startsWith('ai:')) {
     try {
       const tts = await getKokoro(); if (tok !== speakTok) return;
+      if (!actx) unlockAudio();
+      if (actx?.state === 'suspended') { setVoiceStatus('Tap anywhere on the page to let the coach speak.'); }
       const gen = p => tts.generate(p, { voice: pickV.slice(3), speed: S.persona === 'hype' ? 1.07 : 1 });
       let next = gen(parts[0]);
       for (let i = 0; i < parts.length; i++) {
         const audio = await next; if (tok !== speakTok) return;
         if (i + 1 < parts.length) next = gen(parts[i + 1]);
-        await playBlob(audio.toBlob(), tok); if (tok !== speakTok) return;
+        setVoiceStatus(''); await playAudio(audio, tok); if (tok !== speakTok) return;
       }
       return;
     } catch { if (tok !== speakTok) return; }
@@ -674,10 +696,11 @@ function setVoice(v) {
   voiceOn = v; store.set('voice', v);
   $('voiceBtn').textContent = v ? '🔊 Voice on' : '🔇 Voice off';
   $('voiceBtn').setAttribute('aria-pressed', v);
-  if (!v) { speakTok++; stopAudio(); } else { lastSaid = ''; coachTalk(); }
+  if (!v) { speakTok++; stopAudio(); } else { unlockAudio(); if (($('voicePick')?.value || '').startsWith('ai:')) getKokoro().catch(() => { }); lastSaid = ''; coachTalk(); }
 }
 $('voiceBtn').onclick = () => setVoice(!voiceOn);
-$('voicePick').addEventListener('change', e => { store.set('voiceURI', e.target.value); lastSaid = ''; coachTalk(); });
+$('voicePick').addEventListener('change', e => { store.set('voiceURI', e.target.value); if (voiceOn && e.target.value.startsWith('ai:')) getKokoro().catch(() => { }); lastSaid = ''; coachTalk(); });
+$('voiceTest').onclick = () => { unlockAudio(); if (!voiceOn) setVoice(true); speak(S.persona === 'hype' ? 'Maestro Marquee on the mic. Can you hear me? This is how I sound.' : 'Hello! This is how I sound. Can you hear me clearly?'); };
 
 /* ---------------- Load games from Lichess ---------------- */
 async function fetchGames() {
