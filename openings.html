@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Openings trainer</title>
+<meta name="claude:search" content="A chess openings trainer for the London System: learn each variation with a coach, play a bot that answers with the most popular moves, solve puzzles that punish common mistakes, and look up what to play against any reply. Similar to Chessable or an opening explorer.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css?v=14">
+<style>
+.modes{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;padding:16px 16px 4px}
+.modes button{text-align:left;padding:10px 14px;display:grid;gap:2px;align-content:start}
+.modes b{font:700 17px "Space Grotesk",sans-serif}.modes button.on{border-color:var(--acc);box-shadow:0 0 0 2px var(--acc) inset}
+@media(max-width:700px){.modes{gap:6px;padding-top:10px}.modes .small{display:none}.modes button{align-content:center;justify-content:center;padding:0 4px}.modes b{font-size:14px;text-align:center}
+header p,header .wrap>span{display:none}header{padding:10px 0}header .tabs{margin-top:6px}}
+@media(max-width:900px){#review .grid{gap:10px}#review .grid>div{display:contents}#hist{order:1}#hist+div{order:9}#coachCard{order:0;display:flex;flex-direction:column}#coachCard>div:first-child{order:1;margin-top:12px}#coachCard>details{order:2}#coachCard .say{margin-top:0}#side{order:2}#mineCard{order:3}.card{margin-bottom:4px}}
+#list{max-height:560px;overflow-y:auto}
+#list h4{margin:14px 0 6px;font-size:14px;color:var(--mute)}#list h4:first-child{margin-top:0}
+.vrow{width:100%;text-align:left;display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:6px;background:var(--bg);padding:8px 12px}
+.vrow.on{border-color:var(--acc);box-shadow:0 0 0 2px var(--acc) inset}.vrow span{display:block}
+.stars{white-space:nowrap;color:var(--inac);font-size:15px;flex:none}
+.okline{color:var(--best);font-weight:600}.badline{color:var(--blun);font-weight:600}
+.reply{width:100%;text-align:left;display:grid;grid-template-columns:64px minmax(0,1fr) 48px;gap:10px;align-items:center;margin-bottom:6px;background:var(--bg);padding:6px 12px}
+.bar{height:8px;border-radius:4px;background:var(--line);overflow:hidden}.bar i{display:block;height:100%;background:var(--acc)}
+#hist{font-size:15px;line-height:1.9;overflow-wrap:anywhere}#hist b{background:var(--acc);color:#fff;border-radius:5px;padding:2px 5px}
+.setrow{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:8px}.setrow select{min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:0 8px;font-size:16px}
+.grow{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:10px 0;border-top:1px solid var(--line);flex-wrap:wrap}.grow:first-child{border-top:0}
+.grow>div{flex:1 1 220px}
+.linkbtn{display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border:1px solid var(--line);border-radius:10px;color:inherit;text-decoration:none;background:var(--bg)}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <div><h1>Openings</h1><p>Learn the London System: what to play, and what to play against every reply.</p></div>
+  <span style="color:#b9c0ca">♞ whereisvlad</span>
+</div><nav class="wrap" style="display:block"><div class="tabs"><a href="index.html">Game review</a><a href="openings.html" aria-current="page">Openings</a></div></nav></header>
+
+<div class="wrap modes" role="group" aria-label="Training mode">
+  <button data-mode="learn"><b>Learn</b><span class="small mute">Walk through each variation</span></button>
+  <button data-mode="bot"><b>Play the bot</b><span class="small mute">It plays the popular moves</span></button>
+  <button data-mode="puzzle"><b>Puzzles</b><span class="small mute">Punish common mistakes</span></button>
+  <button data-mode="ask"><b>What if…?</b><span class="small mute">Look up any Black move</span></button>
+</div>
+
+<section id="review"><div class="wrap grid">
+  <div>
+    <div class="bhead"><span id="title">London System</span><span id="step" class="mute small"></span></div>
+    <div id="board" aria-label="Chess board"></div>
+    <div class="nav">
+      <button id="bStart" aria-label="Start again">⏮</button><button id="bPrev" aria-label="Previous move">◀</button><button id="bNext" aria-label="Next move">▶</button><button id="bEnd" aria-label="End">⏭</button><button id="bFlip" aria-label="Flip board">⇅</button>
+    </div>
+    <div id="hist" class="mute" style="margin-top:10px"></div>
+    <div class="small mute" style="margin-top:4px;opacity:.6">Version 14</div>
+  </div>
+  <div>
+    <div class="card" id="coachCard">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+        <h3 style="margin:0">Coach</h3>
+        <div style="display:flex;gap:8px;flex-wrap:wrap"><button id="voiceBtn" aria-pressed="false">🔇 Voice off</button><div class="seg" role="group" aria-label="Coach style"><button id="pHype">Hype Coach</button><button id="pTeach">Teacher</button></div></div>
+      </div>
+      <div class="say" id="coachSay" aria-live="polite"></div>
+      <div class="tip" id="coachTip" hidden></div>
+      <div class="btns" id="acts"></div>
+      <details class="small" style="margin-top:12px"><summary class="mute">Voice settings</summary>
+      <div class="voicerow"><label for="voicePick" class="small mute">Voice</label><select id="voicePick"></select><button id="voiceTest" type="button">▶ Test</button></div>
+      <div class="voicerow"><label for="speed" class="small mute">Speed</label><input type="range" id="speed" min="0.8" max="1.8" step="0.05" value="1.25" style="flex:1;accent-color:var(--acc)"><span id="speedVal" class="small" style="width:44px">1.25×</span></div>
+      <div id="voiceStatus" class="small" style="margin-top:6px;font-weight:600" hidden></div>
+      <details class="small mute" style="margin-top:6px"><summary>Voice details (for troubleshooting)</summary><pre id="voiceLog" style="white-space:pre-wrap;margin:6px 0 0;font-size:12px"></pre></details>
+      </details>
+    </div>
+    <div class="card" id="side"><h3 id="sideTitle"></h3><div id="sideBody"></div><div id="list"></div></div>
+    <div class="card" id="mineCard">
+      <h3>Your London games</h3>
+      <div id="mine" class="mute small">Checking your recent White games on Lichess…</div>
+    </div>
+  </div>
+</div></section>
+
+<script type="module" src="openings.js?v=14"></script>
+</body>
+</html>
