@@ -1,4 +1,4 @@
-import { Chess, $, esc, store, engine, score, winPct, fmtEval, pvSan, lineText, GLYPH, NAME, speak, initVoice, onReplay } from './core.js?v=14';
+import { Chess, $, esc, store, engine, score, winPct, fmtEval, pvSan, lineText, GLYPH, NAME, speak, initVoice, onReplay } from './core.js?v=15';
 
 
 /* ---------------- Helpers ---------------- */

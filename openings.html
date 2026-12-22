@@ -4,11 +4,21 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Openings trainer</title>
-<meta name="claude:search" content="A chess openings trainer for the London System: learn each variation with a coach, play a bot that answers with the most popular moves, solve puzzles that punish common mistakes, and look up what to play against any reply. Similar to Chessable or an opening explorer.">
+<meta name="claude:search" content="A chess openings trainer with 12 openings grouped into beginner, intermediate and advanced, for White and Black: learn each variation with a coach, play a bot that answers with the most popular moves, solve puzzles that punish common mistakes, and look up what to play against any reply. Similar to Chessable or an opening explorer.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=14">
+<link rel="stylesheet" href="style.css?v=15">
 <style>
+#lib{margin-top:16px;border:1px solid var(--line);border-radius:14px;background:var(--panel)}
+#lib summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 16px;min-height:52px}
+#lib summary::-webkit-details-marker{display:none}#lib summary:focus-visible{outline:3px solid var(--acc);outline-offset:2px;border-radius:14px}
+#libNow{font:700 19px "Space Grotesk",sans-serif}.chg{flex:none;color:var(--acc);font-weight:600}#lib[open] .chg{visibility:hidden}
+#libGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;padding:6px 16px 16px}
+.lvl h2{font-size:20px}.lvl p{margin:4px 0 10px}
+.ocard{width:100%;display:flex;align-items:center;gap:10px;text-align:left;margin-bottom:8px;padding:8px 12px;background:var(--bg)}
+.ocard span{display:block}.ocard>span:nth-child(2){flex:1}.ocard.on{border-color:var(--acc);box-shadow:0 0 0 2px var(--acc) inset}
+.side{flex:none;width:20px;height:20px;border-radius:50%;border:2px solid #777}.side.w{background:#fff}.side.b{background:#151515}
+@media(max-width:800px){#libGrid{grid-template-columns:minmax(0,1fr)}#lib{margin-top:10px}#lib summary{padding:6px 12px}#libMeta{display:none}}
 .modes{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;padding:16px 16px 4px}
 .modes button{text-align:left;padding:10px 14px;display:grid;gap:2px;align-content:start}
 .modes b{font:700 17px "Space Grotesk",sans-serif}.modes button.on{border-color:var(--acc);box-shadow:0 0 0 2px var(--acc) inset}
@@ -32,15 +42,19 @@ header p,header .wrap>span{display:none}header{padding:10px 0}header .tabs{margi
 </head>
 <body>
 <header><div class="wrap">
-  <div><h1>Openings</h1><p>Learn the London System: what to play, and what to play against every reply.</p></div>
+  <div><h1>Openings</h1><p>12 openings by level. Learn the lines, spar with the bot, and see what to play against every move.</p></div>
   <span style="color:#b9c0ca">♞ whereisvlad</span>
 </div><nav class="wrap" style="display:block"><div class="tabs"><a href="index.html">Game review</a><a href="openings.html" aria-current="page">Openings</a></div></nav></header>
 
+<div class="wrap"><details id="lib">
+  <summary><span><span class="small mute">Opening</span> <b id="libNow"></b> <span class="small mute" id="libMeta"></span></span><span class="chg">Change opening</span></summary>
+  <div id="libGrid"></div>
+</details></div>
 <div class="wrap modes" role="group" aria-label="Training mode">
   <button data-mode="learn"><b>Learn</b><span class="small mute">Walk through each variation</span></button>
   <button data-mode="bot"><b>Play the bot</b><span class="small mute">It plays the popular moves</span></button>
   <button data-mode="puzzle"><b>Puzzles</b><span class="small mute">Punish common mistakes</span></button>
-  <button data-mode="ask"><b>What if…?</b><span class="small mute">Look up any Black move</span></button>
+  <button data-mode="ask"><b>What if…?</b><span class="small mute">Look up any move</span></button>
 </div>
 
 <section id="review"><div class="wrap grid">
@@ -51,7 +65,7 @@ header p,header .wrap>span{display:none}header{padding:10px 0}header .tabs{margi
       <button id="bStart" aria-label="Start again">⏮</button><button id="bPrev" aria-label="Previous move">◀</button><button id="bNext" aria-label="Next move">▶</button><button id="bEnd" aria-label="End">⏭</button><button id="bFlip" aria-label="Flip board">⇅</button>
     </div>
     <div id="hist" class="mute" style="margin-top:10px"></div>
-    <div class="small mute" style="margin-top:4px;opacity:.6">Version 14</div>
+    <div class="small mute" style="margin-top:4px;opacity:.6">Version 15</div>
   </div>
   <div>
     <div class="card" id="coachCard">
@@ -71,12 +85,12 @@ header p,header .wrap>span{display:none}header{padding:10px 0}header .tabs{margi
     </div>
     <div class="card" id="side"><h3 id="sideTitle"></h3><div id="sideBody"></div><div id="list"></div></div>
     <div class="card" id="mineCard">
-      <h3>Your London games</h3>
-      <div id="mine" class="mute small">Checking your recent White games on Lichess…</div>
+      <h3 id="mineTitle">Your games</h3>
+      <div id="mine" class="mute small">Checking your recent games on Lichess…</div>
     </div>
   </div>
 </div></section>
 
-<script type="module" src="openings.js?v=14"></script>
+<script type="module" src="openings.js?v=15"></script>
 </body>
 </html>

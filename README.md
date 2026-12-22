@@ -8,8 +8,8 @@ Pulls the latest 20 games of Lichess user `whereisvlad`, analyzes every move wit
 
 ## Openings trainer
 
-`openings.html` teaches the London System: lessons, a bot that plays popular replies, puzzles and a "what if" lookup.
+`openings.html` teaches 12 openings in three levels, for both colors: lessons, a bot that plays popular replies, puzzles and a "what if" lookup.
 
-- `london.js`: the variations and puzzles, checked with Stockfish 19. Add another opening by writing a file in the same shape.
+- `library.js`: 11 openings and their puzzles, checked with Stockfish 19. `london.js` holds the London. Add another by copying one block and adding it to `LIBRARY`.
 - `openings.js`: the trainer. Popular replies come from the Lichess opening explorer after signing in with Lichess (no password or permissions are shared with the site).
 - `core.js`: chess engine, voice and helpers shared by both pages.
